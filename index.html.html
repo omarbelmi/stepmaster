@@ -1,0 +1,1676 @@
+'<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>StepMaster</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap');
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+        
+        :root {
+            --primary: #00d9ff;
+            --secondary: #00ff88;
+            --accent: #ff6b6b;
+            --bg-dark: #0a0a1a;
+            --bg-card: rgba(255,255,255,0.06);
+            --text-primary: #ffffff;
+            --text-secondary: rgba(255,255,255,0.7);
+            --text-muted: rgba(255,255,255,0.5);
+        }
+        
+        html {
+            font-size: 13px;
+        }
+        
+        body {
+            font-family: 'Tajawal', sans-serif;
+            background: var(--bg-dark);
+            min-height: 100vh;
+            color: var(--text-primary);
+            overflow-x: hidden;
+            padding-bottom: 60px;
+        }
+        
+        /* خلفية متحركة */
+        .bg-animation {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            overflow: hidden;
+        }
+        
+        .bg-animation::before {
+            content: '';
+            position: absolute;
+            width: 200%;
+            height: 200%;
+            top: -50%;
+            left: -50%;
+            background: 
+                radial-gradient(circle at 20% 80%, rgba(0,217,255,0.12) 0%, transparent 50%),
+                radial-gradient(circle at 80% 20%, rgba(0,255,136,0.12) 0%, transparent 50%),
+                radial-gradient(circle at 50% 50%, rgba(118,75,162,0.08) 0%, transparent 50%);
+            animation: bgMove 20s ease-in-out infinite;
+        }
+        
+        @keyframes bgMove {
+            0%, 100% { transform: translate(0, 0) rotate(0deg); }
+            33% { transform: translate(30px, -30px) rotate(2deg); }
+            66% { transform: translate(-20px, 20px) rotate(-2deg); }
+        }
+        
+        /* الشريط العلوي - مدمج جداً */
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 14px 4px;
+        }
+        
+        .app-brand {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        
+        .app-icon {
+            width: 28px;
+            height: 28px;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 15px;
+            box-shadow: 0 2px 8px rgba(0,217,255,0.25);
+        }
+        
+        .app-name {
+            font-size: 16px;
+            font-weight: 800;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        .header-actions {
+            display: flex;
+            gap: 6px;
+        }
+        
+        .header-btn {
+            width: 28px;
+            height: 28px;
+            border-radius: 8px;
+            background: var(--bg-card);
+            border: 1px solid rgba(255,255,255,0.08);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            cursor: pointer;
+            color: var(--text-primary);
+            transition: all 0.3s ease;
+        }
+        
+        .header-btn:hover, .header-btn:active {
+            background: rgba(255,255,255,0.12);
+            transform: scale(1.05);
+        }
+        
+        /* حالة المستشعر - سطر واحد صغير */
+        .sensor-status {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+            padding: 2px 14px 0;
+            font-size: 10px;
+            color: var(--text-muted);
+        }
+        
+        .status-dot {
+            width: 5px;
+            height: 5px;
+            border-radius: 50%;
+            background: var(--accent);
+            animation: pulse 2s infinite;
+        }
+        
+        .status-dot.active {
+            background: var(--secondary);
+            animation: pulse 1s infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.5; transform: scale(1.2); }
+        }
+        
+        /* دائرة التقدم - صغيرة جداً */
+        .main-circle-container {
+            display: flex;
+            justify-content: center;
+            padding: 6px 0 2px;
+        }
+        
+        .progress-circle-wrapper {
+            position: relative;
+            width: 150px;
+            height: 150px;
+        }
+        
+        .progress-circle-svg {
+            transform: rotate(-90deg);
+            width: 100%;
+            height: 100%;
+        }
+        
+        .progress-circle-bg {
+            fill: none;
+            stroke: rgba(255,255,255,0.06);
+            stroke-width: 8;
+        }
+        
+        .progress-circle-fill {
+            fill: none;
+            stroke: url(#gradient);
+            stroke-width: 8;
+            stroke-linecap: round;
+            stroke-dasharray: 440; /* 2 * PI * 70 */
+            stroke-dashoffset: 440;
+            transition: stroke-dashoffset 1s ease;
+            filter: drop-shadow(0 0 6px rgba(0,217,255,0.4));
+        }
+        
+        .circle-content {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+            width: 100%;
+        }
+        
+        .steps-number {
+            font-size: 30px;
+            font-weight: 900;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            line-height: 1;
+        }
+        
+        .steps-label {
+            font-size: 11px;
+            color: var(--text-secondary);
+            margin-top: 1px;
+        }
+        
+        .goal-info {
+            font-size: 10px;
+            color: var(--text-muted);
+            margin-top: 3px;
+        }
+        
+        .goal-info span {
+            color: var(--secondary);
+            font-weight: 700;
+        }
+        
+        /* زر التحكم - صغير جداً */
+        .control-section {
+            display: flex;
+            justify-content: center;
+            padding: 4px 0 6px;
+        }
+        
+        .control-btn {
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            border: none;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .control-btn::before {
+            content: '';
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            animation: ripple 2s infinite;
+            opacity: 0;
+        }
+        
+        .control-btn.start {
+            background: linear-gradient(135deg, var(--secondary), #00cc6a);
+            box-shadow: 0 0 15px rgba(0,255,136,0.3), 0 3px 10px rgba(0,0,0,0.2);
+            color: #0a0a1a;
+        }
+        
+        .control-btn.start::before {
+            border: 2px solid var(--secondary);
+        }
+        
+        .control-btn.stop {
+            background: linear-gradient(135deg, var(--accent), #ee5a24);
+            box-shadow: 0 0 15px rgba(255,107,107,0.3), 0 3px 10px rgba(0,0,0,0.2);
+            color: #fff;
+            animation: pulseBtn 1.5s infinite;
+        }
+        
+        .control-btn.stop::before {
+            border: 2px solid var(--accent);
+        }
+        
+        .control-btn:active {
+            transform: scale(0.95);
+        }
+        
+        @keyframes ripple {
+            0% { transform: scale(1); opacity: 0.6; }
+            100% { transform: scale(1.5); opacity: 0; }
+        }
+        
+        @keyframes pulseBtn {
+            0%, 100% { box-shadow: 0 0 15px rgba(255,107,107,0.3); }
+            50% { box-shadow: 0 0 30px rgba(255,107,107,0.5); }
+        }
+        
+        .control-label {
+            text-align: center;
+            font-size: 11px;
+            color: var(--text-muted);
+            margin-top: 4px;
+        }
+        
+        /* البطاقات الإحصائية - صف واحد صغير جداً */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 6px;
+            padding: 0 10px;
+            margin-bottom: 8px;
+        }
+        
+        .stat-card {
+            background: var(--bg-card);
+            backdrop-filter: blur(10px);
+            border-radius: 10px;
+            padding: 8px 4px;
+            text-align: center;
+            border: 1px solid rgba(255,255,255,0.04);
+            transition: all 0.3s ease;
+        }
+        
+        .stat-card:hover {
+            transform: translateY(-2px);
+            border-color: rgba(255,255,255,0.08);
+        }
+        
+        .stat-icon {
+            font-size: 16px;
+            margin-bottom: 2px;
+        }
+        
+        .stat-value {
+            font-size: 14px;
+            font-weight: 800;
+            color: var(--text-primary);
+        }
+        
+        .stat-unit {
+            font-size: 9px;
+            color: var(--text-muted);
+            margin-top: 1px;
+        }
+        
+        /* بطاقة المقارنة - مدمجة جداً */
+        .compare-section {
+            padding: 0 10px;
+            margin-bottom: 8px;
+        }
+        
+        .section-header {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            margin-bottom: 6px;
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--text-secondary);
+        }
+        
+        .compare-card {
+            background: var(--bg-card);
+            backdrop-filter: blur(10px);
+            border-radius: 12px;
+            padding: 10px;
+            border: 1px solid rgba(255,255,255,0.04);
+        }
+        
+        .compare-row {
+            display: flex;
+            align-items: center;
+            margin-bottom: 6px;
+        }
+        
+        .compare-row:last-child {
+            margin-bottom: 0;
+        }
+        
+        .compare-label {
+            width: 35px;
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--text-secondary);
+        }
+        
+        .compare-bar-container {
+            flex: 1;
+            height: 20px;
+            background: rgba(255,255,255,0.04);
+            border-radius: 6px;
+            overflow: hidden;
+            position: relative;
+        }
+        
+        .compare-bar-fill {
+            height: 100%;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            padding-right: 5px;
+            font-size: 10px;
+            font-weight: 700;
+            transition: width 1s ease;
+            min-width: 35px;
+        }
+        
+        .today-bar {
+            background: linear-gradient(90deg, var(--secondary), var(--primary));
+            color: #0a0a1a;
+        }
+        
+        .yesterday-bar {
+            background: linear-gradient(90deg, rgba(255,255,255,0.12), rgba(255,255,255,0.2));
+            color: var(--text-primary);
+        }
+        
+        .compare-diff {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+            margin-top: 6px;
+            padding: 6px;
+            background: rgba(0,255,136,0.08);
+            border-radius: 8px;
+            font-size: 11px;
+            color: var(--secondary);
+            font-weight: 600;
+        }
+        
+        .compare-diff.negative {
+            background: rgba(255,107,107,0.08);
+            color: var(--accent);
+        }
+        
+        /* بطاقة الأمس والبارحة - مدمجة جداً */
+        .history-section {
+            padding: 0 10px;
+            margin-bottom: 8px;
+        }
+        
+        .history-card {
+            background: var(--bg-card);
+            backdrop-filter: blur(10px);
+            border-radius: 12px;
+            padding: 10px;
+            border: 1px solid rgba(255,255,255,0.04);
+        }
+        
+        .history-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 6px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.04);
+        }
+        
+        .history-item:last-child {
+            border: none;
+        }
+        
+        .history-date {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        
+        .history-date-icon {
+            width: 24px;
+            height: 24px;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+        }
+        
+        .history-date-text {
+            font-size: 11px;
+            font-weight: 600;
+        }
+        
+        .history-date-sub {
+            font-size: 9px;
+            color: var(--text-muted);
+        }
+        
+        .history-value {
+            text-align: right;
+        }
+        
+        .history-steps {
+            font-size: 12px;
+            font-weight: 800;
+            color: var(--text-secondary);
+        }
+        
+        .history-detail {
+            font-size: 9px;
+            color: var(--text-muted);
+        }
+        
+        .empty-state {
+            text-align: center;
+            padding: 10px;
+            color: var(--text-muted);
+            font-size: 11px;
+        }
+        
+        .empty-state-icon {
+            font-size: 24px;
+            margin-bottom: 4px;
+            opacity: 0.5;
+        }
+        
+        /* شريط التنقل السفلي - صغير جداً */
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: rgba(10,10,26,0.95);
+            backdrop-filter: blur(20px);
+            display: flex;
+            justify-content: space-around;
+            padding: 6px 0 10px;
+            border-top: 1px solid rgba(255,255,255,0.04);
+            z-index: 100;
+        }
+        
+        .nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 2px;
+            color: var(--text-muted);
+            text-decoration: none;
+            font-size: 9px;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            padding: 3px 10px;
+            border-radius: 8px;
+        }
+        
+        .nav-item.active {
+            color: var(--secondary);
+            background: rgba(0,255,136,0.08);
+        }
+        
+        .nav-icon {
+            font-size: 16px;
+        }
+        
+        /* صفحة الإعدادات - صفحة واحدة مدمجة */
+        .page {
+            display: none;
+            animation: fadeIn 0.3s ease;
+        }
+        
+        .page.active {
+            display: block;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .settings-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 14px;
+        }
+        
+        .back-btn {
+            width: 28px;
+            height: 28px;
+            border-radius: 8px;
+            background: var(--bg-card);
+            border: 1px solid rgba(255,255,255,0.08);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            cursor: pointer;
+            color: var(--text-primary);
+        }
+        
+        .settings-title {
+            font-size: 16px;
+            font-weight: 800;
+        }
+        
+        .settings-content {
+            padding: 0 10px 60px;
+        }
+        
+        .settings-group {
+            background: var(--bg-card);
+            border-radius: 12px;
+            padding: 10px;
+            margin-bottom: 8px;
+            border: 1px solid rgba(255,255,255,0.04);
+        }
+        
+        .settings-group-title {
+            font-size: 11px;
+            font-weight: 700;
+            color: var(--primary);
+            margin-bottom: 6px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        
+        .setting-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.04);
+        }
+        
+        .setting-item:last-child {
+            border: none;
+        }
+        
+        .setting-info {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        
+        .setting-icon {
+            width: 24px;
+            height: 24px;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            background: rgba(255,255,255,0.04);
+        }
+        
+        .setting-text {
+            font-size: 12px;
+            font-weight: 500;
+        }
+        
+        .setting-desc {
+            font-size: 9px;
+            color: var(--text-muted);
+            margin-top: 1px;
+        }
+        
+        .setting-value {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            color: var(--text-muted);
+            font-size: 11px;
+        }
+        
+        /* Toggle Switch - صغير جداً */
+        .toggle {
+            width: 36px;
+            height: 20px;
+            background: rgba(255,255,255,0.12);
+            border-radius: 10px;
+            position: relative;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+        
+        .toggle.active {
+            background: var(--secondary);
+        }
+        
+        .toggle-circle {
+            width: 16px;
+            height: 16px;
+            background: #fff;
+            border-radius: 50%;
+            position: absolute;
+            top: 2px;
+            right: 2px;
+            transition: 0.3s;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.3);
+        }
+        
+        .toggle.active .toggle-circle {
+            right: 18px;
+        }
+        
+        /* Slider - صغير جداً */
+        .slider-container {
+            width: 100%;
+            margin-top: 4px;
+        }
+        
+        .slider-labels {
+            display: flex;
+            justify-content: space-between;
+            font-size: 9px;
+            color: var(--text-muted);
+            margin-bottom: 3px;
+        }
+        
+        .slider {
+            width: 100%;
+            height: 4px;
+            border-radius: 2px;
+            background: rgba(255,255,255,0.08);
+            outline: none;
+            -webkit-appearance: none;
+        }
+        
+        .slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: var(--secondary);
+            cursor: pointer;
+            box-shadow: 0 2px 6px rgba(0,255,136,0.4);
+        }
+        
+        .slider-value {
+            text-align: center;
+            font-size: 12px;
+            font-weight: 800;
+            color: var(--secondary);
+            margin-top: 3px;
+        }
+        
+        /* Select - صغير جداً */
+        .select-box {
+            background: rgba(255,255,255,0.04);
+            border: 1px solid rgba(255,255,255,0.08);
+            border-radius: 6px;
+            padding: 4px 8px;
+            color: var(--text-primary);
+            font-family: 'Tajawal', sans-serif;
+            font-size: 11px;
+            cursor: pointer;
+            outline: none;
+        }
+        
+        .select-box option {
+            background: #0a0a1a;
+            color: #fff;
+        }
+        
+        /* تذييل المطور - صغير جداً */
+        .developer-footer {
+            text-align: center;
+            padding: 12px 10px 50px;
+            border-top: 1px solid rgba(255,255,255,0.04);
+            margin-top: 8px;
+        }
+        
+        .developer-name {
+            font-size: 11px;
+            color: var(--text-muted);
+        }
+        
+        .developer-name span {
+            color: var(--primary);
+            font-weight: 800;
+            font-size: 12px;
+        }
+        
+        .developer-tag {
+            font-size: 9px;
+            color: rgba(255,255,255,0.25);
+            margin-top: 2px;
+        }
+        
+        /* Toast Notification - صغير جداً */
+        .toast {
+            position: fixed;
+            top: 12px;
+            left: 50%;
+            transform: translateX(-50%) translateY(-70px);
+            background: rgba(0,0,0,0.9);
+            color: #fff;
+            padding: 6px 14px;
+            border-radius: 8px;
+            font-size: 11px;
+            z-index: 1000;
+            transition: transform 0.3s ease;
+            border: 1px solid rgba(255,255,255,0.08);
+            backdrop-filter: blur(10px);
+        }
+        
+        .toast.show {
+            transform: translateX(-50%) translateY(0);
+        }
+        
+        /* Responsive - للشاشات الصغيرة جداً */
+        @media (max-width: 360px) {
+            html {
+                font-size: 12px;
+            }
+            .progress-circle-wrapper {
+                width: 130px;
+                height: 130px;
+            }
+            .steps-number {
+                font-size: 26px;
+            }
+            .stats-grid {
+                gap: 4px;
+                padding: 0 8px;
+            }
+            .stat-card {
+                padding: 6px 3px;
+            }
+            .stat-value {
+                font-size: 12px;
+            }
+        }
+        
+        @media (min-width: 400px) {
+            html {
+                font-size: 14px;
+            }
+            .progress-circle-wrapper {
+                width: 160px;
+                height: 160px;
+            }
+            .steps-number {
+                font-size: 34px;
+            }
+        }
+        
+        /* Animations */
+        @keyframes countUp {
+            from { transform: scale(1.2); opacity: 0; }
+            to { transform: scale(1); opacity: 1; }
+        }
+        
+        .animate-count {
+            animation: countUp 0.3s ease;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="bg-animation"></div>
+    
+    <!-- SVG Gradient Definition -->
+    <svg width="0" height="0" style="position:absolute;">
+        <defs>
+            <linearGradient id="gradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" style="stop-color:#00ff88"/>
+                <stop offset="100%" style="stop-color:#00d9ff"/>
+            </linearGradient>
+        </defs>
+    </svg>
+
+    <!-- Toast -->
+    <div class="toast" id="toast"></div>
+
+    <!-- الصفحة الرئيسية -->
+    <div class="page active" id="homePage">
+        <div class="header">
+            <div class="app-brand">
+                <div class="app-icon">👟</div>
+                <div class="app-name">StepMaster</div>
+            </div>
+            <div class="header-actions">
+                <button class="header-btn" onclick="showToast('🔔 الإشعارات قريباً')">🔔</button>
+                <button class="header-btn" onclick="openPage('settingsPage')">⚙️</button>
+            </div>
+        </div>
+        
+        <div class="sensor-status">
+            <div class="status-dot" id="sensorDot"></div>
+            <span id="sensorText">المستشعر غير نشط</span>
+        </div>
+        
+        <!-- دائرة التقدم - صغيرة جداً -->
+        <div class="main-circle-container">
+            <div class="progress-circle-wrapper">
+                <svg class="progress-circle-svg" viewBox="0 0 150 150">
+                    <circle class="progress-circle-bg" cx="75" cy="75" r="70"/>
+                    <circle class="progress-circle-fill" id="progressCircle" cx="75" cy="75" r="70"/>
+                </svg>
+                <div class="circle-content">
+                    <div class="steps-number" id="stepsCount">0</div>
+                    <div class="steps-label">خطوة اليوم</div>
+                    <div class="goal-info">الهدف: <span id="goalDisplay">10,000</span></div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- زر التحكم - صغير جداً -->
+        <div class="control-section">
+            <div style="text-align: center;">
+                <button class="control-btn start" id="controlBtn" onclick="toggleCounter()">
+                    ▶️
+                </button>
+                <div class="control-label" id="controlLabel">اضغط للبدء</div>
+            </div>
+        </div>
+        
+        <!-- الإحصائيات - صف واحد صغير جداً -->
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-icon">📏</div>
+                <div class="stat-value" id="distance">0.0</div>
+                <div class="stat-unit">كيلومتر</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon">🔥</div>
+                <div class="stat-value" id="calories">0</div>
+                <div class="stat-unit">سعرة</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon">⏱️</div>
+                <div class="stat-value" id="duration">0</div>
+                <div class="stat-unit">دقيقة</div>
+            </div>
+        </div>
+        
+        <!-- مقارنة اليوم والأمس - مدمجة جداً -->
+        <div class="compare-section">
+            <div class="section-header">
+                📊 مقارنة اليوم والأمس
+            </div>
+            <div class="compare-card">
+                <div class="compare-row">
+                    <div class="compare-label">اليوم</div>
+                    <div class="compare-bar-container">
+                        <div class="compare-bar-fill today-bar" id="todayBar" style="width: 0%">0</div>
+                    </div>
+                </div>
+                <div class="compare-row">
+                    <div class="compare-label">الأمس</div>
+                    <div class="compare-bar-container">
+                        <div class="compare-bar-fill yesterday-bar" id="yesterdayBar" style="width: 0%">0</div>
+                    </div>
+                </div>
+                <div class="compare-diff" id="compareDiff">
+                    🚀 ابدأ المشي لترى المقارنة!
+                </div>
+            </div>
+        </div>
+        
+        <!-- الأمس والبارحة - مدمجة جداً -->
+        <div class="history-section">
+            <div class="section-header">
+                📅 السجل الأخير
+            </div>
+            <div class="history-card">
+                <div class="history-item">
+                    <div class="history-date">
+                        <div class="history-date-icon" style="background: rgba(255,107,107,0.12);">📅</div>
+                        <div>
+                            <div class="history-date-text">الأمس</div>
+                            <div class="history-date-sub" id="yesterdayDate">--</div>
+                        </div>
+                    </div>
+                    <div class="history-value">
+                        <div class="history-steps" id="yesterdaySteps">0</div>
+                        <div class="history-detail" id="yesterdayDetail">0 كم · 0 سعرة</div>
+                    </div>
+                </div>
+                <div class="history-item">
+                    <div class="history-date">
+                        <div class="history-date-icon" style="background: rgba(118,75,162,0.12);">📅</div>
+                        <div>
+                            <div class="history-date-text">البارحة</div>
+                            <div class="history-date-sub" id="dayBeforeDate">--</div>
+                        </div>
+                    </div>
+                    <div class="history-value">
+                        <div class="history-steps" id="dayBeforeSteps">0</div>
+                        <div class="history-detail" id="dayBeforeDetail">0 كم · 0 سعرة</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="developer-footer">
+            <div class="developer-name">مطور: <span>Omar Belmi</span></div>
+            <div class="developer-tag">StepMaster v1.0</div>
+        </div>
+    </div>
+
+    <!-- صفحة الإعدادات - صفحة واحدة مدمجة جداً -->
+    <div class="page" id="settingsPage">
+        <div class="settings-header">
+            <button class="back-btn" onclick="openPage('homePage')">←</button>
+            <div class="settings-title">⚙️ الإعدادات</div>
+        </div>
+        
+        <div class="settings-content">
+            <div class="settings-group">
+                <div class="settings-group-title">🎯 الأهداف</div>
+                <div class="setting-item">
+                    <div class="setting-info">
+                        <div class="setting-icon">🎯</div>
+                        <div>
+                            <div class="setting-text">الهدف اليومي</div>
+                            <div class="setting-desc">عدد الخطوات المستهدف</div>
+                        </div>
+                    </div>
+                    <div class="slider-container" style="width: 90px;">
+                        <div class="slider-value" id="goalSliderValue">10,000</div>
+                        <input type="range" class="slider" id="goalSlider" min="1000" max="50000" step="500" value="10000" oninput="updateGoal(this.value)">
+                    </div>
+                </div>
+                <div class="setting-item">
+                    <div class="setting-info">
+                        <div class="setting-icon">🔔</div>
+                        <div>
+                            <div class="setting-text">إشعار عند الهدف</div>
+                            <div class="setting-desc">تنبيه عند الوصول للهدف</div>
+                        </div>
+                    </div>
+                    <div class="toggle active" onclick="toggleSwitch(this, 'goalNotify')">
+                        <div class="toggle-circle"></div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="settings-group">
+                <div class="settings-group-title">⚖️ بيانات الجسم</div>
+                <div class="setting-item">
+                    <div class="setting-info">
+                        <div class="setting-icon">⚖️</div>
+                        <div>
+                            <div class="setting-text">الوزن</div>
+                            <div class="setting-desc">لحساب السعرات بدقة</div>
+                        </div>
+                    </div>
+                    <div class="setting-value">
+                        <input type="number" id="weightInput" value="70" style="width: 45px; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08); border-radius: 5px; padding: 3px; color: #fff; text-align: center; font-family: 'Tajawal'; font-size: 11px;" onchange="saveWeight(this.value)">
+                        <span>كجم</span>
+                    </div>
+                </div>
+                <div class="setting-item">
+                    <div class="setting-info">
+                        <div class="setting-icon">📏</div>
+                        <div>
+                            <div class="setting-text">الطول</div>
+                            <div class="setting-desc">لحساب المسافة بدقة</div>
+                        </div>
+                    </div>
+                    <div class="setting-value">
+                        <input type="number" id="heightInput" value="175" style="width: 45px; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08); border-radius: 5px; padding: 3px; color: #fff; text-align: center; font-family: 'Tajawal'; font-size: 11px;" onchange="saveHeight(this.value)">
+                        <span>سم</span>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="settings-group">
+                <div class="settings-group-title">🔧 المستشعر</div>
+                <div class="setting-item">
+                    <div class="setting-info">
+                        <div class="setting-icon">📳</div>
+                        <div>
+                            <div class="setting-text">حساسية المستشعر</div>
+                            <div class="setting-desc">دقة اكتشاف الحركة</div>
+                        </div>
+                    </div>
+                    <select class="select-box" id="sensitivitySelect" onchange="saveSensitivity(this.value)">
+                        <option value="low">منخفضة</option>
+                        <option value="medium" selected>متوسطة</option>
+                        <option value="high">عالية</option>
+                    </select>
+                </div>
+                <div class="setting-item">
+                    <div class="setting-info">
+                        <div class="setting-icon">🤖</div>
+                        <div>
+                            <div class="setting-text">التشغيل التلقائي</div>
+                            <div class="setting-desc">بدء العد عند الحركة</div>
+                        </div>
+                    </div>
+                    <div class="toggle active" onclick="toggleSwitch(this, 'autoStart')">
+                        <div class="toggle-circle"></div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="settings-group">
+                <div class="settings-group-title">🌐 العرض</div>
+                <div class="setting-item">
+                    <div class="setting-info">
+                        <div class="setting-icon">📏</div>
+                        <div>
+                            <div class="setting-text">وحدة المسافة</div>
+                        </div>
+                    </div>
+                    <select class="select-box" id="unitSelect" onchange="saveUnit(this.value)">
+                        <option value="km" selected>كيلومتر</option>
+                        <option value="mile">ميل</option>
+                    </select>
+                </div>
+                <div class="setting-item">
+                    <div class="setting-info">
+                        <div class="setting-icon">🌓</div>
+                        <div>
+                            <div class="setting-text">وضع الشاشة</div>
+                        </div>
+                    </div>
+                    <select class="select-box" id="themeSelect" onchange="saveTheme(this.value)">
+                        <option value="dark" selected>داكن</option>
+                        <option value="light">فاتح</option>
+                    </select>
+                </div>
+            </div>
+            
+            <div class="settings-group">
+                <div class="settings-group-title">💾 البيانات</div>
+                <div class="setting-item" style="cursor: pointer;" onclick="resetData()">
+                    <div class="setting-info">
+                        <div class="setting-icon" style="background: rgba(255,107,107,0.12);">🗑️</div>
+                        <div>
+                            <div class="setting-text" style="color: var(--accent);">إعادة تعيين البيانات</div>
+                            <div class="setting-desc">حذف جميع السجلات</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="developer-footer">
+                <div class="developer-name">مطور: <span>Omar Belmi</span></div>
+                <div class="developer-tag">StepMaster v1.0</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- شريط التنقل - صغير جداً -->
+    <div class="bottom-nav">
+        <a href="#" class="nav-item active" onclick="openPage('homePage')">
+            <span class="nav-icon">🏠</span>
+            <span>الرئيسية</span>
+        </a>
+        <a href="#" class="nav-item" onclick="showToast('📊 السجل الكامل قريباً')">
+            <span class="nav-icon">📊</span>
+            <span>السجل</span>
+        </a>
+        <a href="#" class="nav-item" onclick="showToast('🏆 الإنجازات قريباً')">
+            <span class="nav-icon">🏆</span>
+            <span>إنجازات</span>
+        </a>
+        <a href="#" class="nav-item" onclick="openPage('settingsPage')">
+            <span class="nav-icon">⚙️</span>
+            <span>إعدادات</span>
+        </a>
+    </div>
+
+    <script>
+        // ========================
+        // متغيرات التطبيق
+        // ========================
+        let isRunning = false;
+        let steps = 0;
+        let startTime = null;
+        let elapsedTime = 0;
+        let timerInterval = null;
+        let sensorInterval = null;
+        let goalReached = false;
+        
+        // بيانات المستخدم
+        let userGoal = 10000;
+        let userWeight = 70;
+        let userHeight = 175;
+        let sensitivity = 'medium';
+        let autoStart = true;
+        let distanceUnit = 'km';
+        
+        // بيانات التاريخ
+        let todayData = { steps: 0, distance: 0, calories: 0, duration: 0 };
+        let yesterdayData = { steps: 0, distance: 0, calories: 0, duration: 0, date: '' };
+        let dayBeforeData = { steps: 0, distance: 0, calories: 0, duration: 0, date: '' };
+        
+        // مستشعر الحركة
+        let accelerometer = null;
+        let lastAcceleration = { x: 0, y: 0, z: 0 };
+        let stepThreshold = 12;
+        let stepCooldown = false;
+        
+        // ========================
+        // التهيئة
+        // ========================
+        document.addEventListener('DOMContentLoaded', function() {
+            loadData();
+            updateDisplay();
+            updateHistoryDisplay();
+            checkNewDay();
+            
+            // محاولة طلب إذن المستشعر
+            if ('Accelerometer' in window) {
+                requestSensorPermission();
+            }
+            
+            // محاكاة للأجهزة التي لا تدعم المستشعر
+            simulateSensor();
+        });
+        
+        // ========================
+        // إدارة الصفحات
+        // ========================
+        function openPage(pageId) {
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            document.getElementById(pageId).classList.add('active');
+            
+            document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+            if (pageId === 'homePage') {
+                document.querySelectorAll('.nav-item')[0].classList.add('active');
+            }
+        }
+        
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.classList.add('show');
+            setTimeout(() => toast.classList.remove('show'), 2500);
+        }
+        
+        // ========================
+        // التحكم في العداد
+        // ========================
+        function toggleCounter() {
+            const btn = document.getElementById('controlBtn');
+            const label = document.getElementById('controlLabel');
+            
+            if (!isRunning) {
+                startCounter();
+                btn.classList.remove('start');
+                btn.classList.add('stop');
+                btn.innerHTML = '⏸️';
+                label.textContent = 'جاري العد...';
+                showToast('✅ بدأ العد! ابدأ المشي');
+            } else {
+                stopCounter();
+                btn.classList.remove('stop');
+                btn.classList.add('start');
+                btn.innerHTML = '▶️';
+                label.textContent = 'اضغط للاستئناف';
+                showToast('⏸️ تم إيقاف العداد');
+            }
+        }
+        
+        function startCounter() {
+            isRunning = true;
+            startTime = Date.now() - elapsedTime;
+            
+            timerInterval = setInterval(() => {
+                elapsedTime = Date.now() - startTime;
+                updateDuration();
+            }, 1000);
+            
+            // تفعيل المستشعر
+            if (accelerometer) {
+                accelerometer.start();
+            }
+            
+            document.getElementById('sensorDot').classList.add('active');
+            document.getElementById('sensorText').textContent = 'المستشعر نشط - يعد الخطوات';
+        }
+        
+        function stopCounter() {
+            isRunning = false;
+            clearInterval(timerInterval);
+            
+            if (accelerometer) {
+                accelerometer.stop();
+            }
+            
+            document.getElementById('sensorDot').classList.remove('active');
+            document.getElementById('sensorText').textContent = 'المستشعر غير نشط';
+            
+            saveTodayData();
+        }
+        
+        // ========================
+        // المستشعر والعد
+        // ========================
+        async function requestSensorPermission() {
+            try {
+                if (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function') {
+                    const permission = await DeviceMotionEvent.requestPermission();
+                    if (permission === 'granted') {
+                        initAccelerometer();
+                    }
+                } else {
+                    initAccelerometer();
+                }
+            } catch (e) {
+                console.log('Sensor permission error:', e);
+            }
+        }
+        
+        function initAccelerometer() {
+            // استخدام DeviceMotionEvent للتوافق الأفضل
+            window.addEventListener('devicemotion', handleMotion);
+        }
+        
+        function handleMotion(event) {
+            if (!isRunning) return;
+            
+            const acc = event.accelerationIncludingGravity;
+            if (!acc) return;
+            
+            const x = acc.x || 0;
+            const y = acc.y || 0;
+            const z = acc.z || 0;
+            
+            // حساب التغير في التسارع
+            const deltaX = Math.abs(x - lastAcceleration.x);
+            const deltaY = Math.abs(y - lastAcceleration.y);
+            const deltaZ = Math.abs(z - lastAcceleration.z);
+            
+            const totalDelta = deltaX + deltaY + deltaZ;
+            
+            // تعديل الحساسية
+            let threshold = stepThreshold;
+            if (sensitivity === 'low') threshold = 18;
+            if (sensitivity === 'high') threshold = 8;
+            
+            if (totalDelta > threshold && !stepCooldown) {
+                steps++;
+                stepCooldown = true;
+                setTimeout(() => stepCooldown = false, 350); // فترة cooldown
+                
+                updateDisplay();
+                checkGoal();
+                
+                // تأثير بصري
+                document.getElementById('stepsCount').classList.add('animate-count');
+                setTimeout(() => document.getElementById('stepsCount').classList.remove('animate-count'), 300);
+            }
+            
+            lastAcceleration = { x, y, z };
+        }
+        
+        // محاكاة للأجهزة المكتبية (للتجربة فقط)
+        function simulateSensor() {
+            // للتجربة: النقر على الشاشة يحسب خطوة
+            document.addEventListener('click', (e) => {
+                if (isRunning && e.target.closest('.control-btn') === null && 
+                    e.target.closest('.header-btn') === null &&
+                    e.target.closest('.bottom-nav') === null) {
+                    steps++;
+                    updateDisplay();
+                    checkGoal();
+                }
+            });
+            
+            // محاكاة عبر زر المسافة (للتجربة)
+            document.addEventListener('keydown', (e) => {
+                if (e.code === 'Space' && isRunning) {
+                    e.preventDefault();
+                    steps++;
+                    updateDisplay();
+                    checkGoal();
+                }
+            });
+        }
+        
+        // ========================
+        // التحديث والحسابات
+        // ========================
+        function updateDisplay() {
+            // عدد الخطوات
+            document.getElementById('stepsCount').textContent = steps.toLocaleString('ar-SA');
+            
+            // دائرة التقدم - نصف قطر 70
+            const circumference = 2 * Math.PI * 70; // ~440
+            const progress = Math.min(steps / userGoal, 1);
+            const offset = circumference - (progress * circumference);
+            document.getElementById('progressCircle').style.strokeDashoffset = offset;
+            
+            // المسافة
+            const strideLength = (userHeight * 0.414) / 100; // متر
+            const distance = (steps * strideLength / 1000);
+            document.getElementById('distance').textContent = distance.toFixed(1);
+            
+            // السعرات
+            const calories = Math.round(steps * 0.04 * (userWeight / 70));
+            document.getElementById('calories').textContent = calories.toLocaleString('ar-SA');
+            
+            // المدة
+            updateDuration();
+            
+            // تحديث شريط المقارنة
+            updateCompareBar();
+        }
+        
+        function updateDuration() {
+            const minutes = Math.floor(elapsedTime / 60000);
+            document.getElementById('duration').textContent = minutes;
+        }
+        
+        function updateCompareBar() {
+            const maxSteps = Math.max(steps, yesterdayData.steps, 1);
+            const todayPercent = (steps / maxSteps) * 100;
+            const yesterdayPercent = (yesterdayData.steps / maxSteps) * 100;
+            
+            document.getElementById('todayBar').style.width = Math.max(todayPercent, 5) + '%';
+            document.getElementById('todayBar').textContent = steps.toLocaleString('ar-SA');
+            
+            document.getElementById('yesterdayBar').style.width = Math.max(yesterdayPercent, 5) + '%';
+            document.getElementById('yesterdayBar').textContent = yesterdayData.steps.toLocaleString('ar-SA');
+            
+            // الفرق
+            const diff = steps - yesterdayData.steps;
+            const diffPercent = yesterdayData.steps > 0 ? Math.round((diff / yesterdayData.steps) * 100) : 0;
+            const diffEl = document.getElementById('compareDiff');
+            
+            if (steps === 0) {
+                diffEl.textContent = '🚀 ابدأ المشي لترى المقارنة!';
+                diffEl.className = 'compare-diff';
+            } else if (diff >= 0) {
+                diffEl.textContent = `🎉 +${diff.toLocaleString('ar-SA')} خطوة (+${diffPercent}%) عن الأمس`;
+                diffEl.className = 'compare-diff';
+            } else {
+                diffEl.textContent = `📉 ${diff.toLocaleString('ar-SA')} خطوة (${diffPercent}%) عن الأمس`;
+                diffEl.className = 'compare-diff negative';
+            }
+        }
+        
+        function checkGoal() {
+            if (steps >= userGoal && !goalReached) {
+                goalReached = true;
+                showToast('🎉 مبروك! لقد حققت هدفك اليومي!');
+                // اهتزاز إذا متاح
+                if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+            }
+        }
+        
+        // ========================
+        // إدارة البيانات والتاريخ
+        // ========================
+        function getTodayKey() {
+            return new Date().toISOString().split('T')[0];
+        }
+        
+        function getYesterdayKey() {
+            const d = new Date();
+            d.setDate(d.getDate() - 1);
+            return d.toISOString().split('T')[0];
+        }
+        
+        function getDayBeforeKey() {
+            const d = new Date();
+            d.setDate(d.getDate() - 2);
+            return d.toISOString().split('T')[0];
+        }
+        
+        function formatDate(dateStr) {
+            const d = new Date(dateStr);
+            const options = { weekday: 'long', month: 'short', day: 'numeric' };
+            return d.toLocaleDateString('ar-SA', options);
+        }
+        
+        function checkNewDay() {
+            const savedDate = localStorage.getItem('stepmaster_lastDate');
+            const today = getTodayKey();
+            
+            if (savedDate !== today) {
+                // يوم جديد - نقل البيانات
+                if (savedDate) {
+                    const savedData = JSON.parse(localStorage.getItem('stepmaster_data_' + savedDate) || '{}');
+                    
+                    // نقل اليوم إلى الأمس
+                    localStorage.setItem('stepmaster_yesterday', JSON.stringify({
+                        steps: savedData.steps || 0,
+                        distance: savedData.distance || 0,
+                        calories: savedData.calories || 0,
+                        duration: savedData.duration || 0,
+                        date: savedDate
+                    }));
+                    
+                    // نقل الأمس إلى البارحة
+                    const yesterdaySaved = localStorage.getItem('stepmaster_yesterday');
+                    if (yesterdaySaved) {
+                        localStorage.setItem('stepmaster_daybefore', yesterdaySaved);
+                    }
+                }
+                
+                // إعادة تعيين اليوم
+                steps = 0;
+                elapsedTime = 0;
+                goalReached = false;
+                localStorage.setItem('stepmaster_lastDate', today);
+                saveTodayData();
+            }
+            
+            loadHistoryData();
+        }
+        
+        function saveTodayData() {
+            const data = {
+                steps: steps,
+                distance: parseFloat(document.getElementById('distance').textContent),
+                calories: parseInt(document.getElementById('calories').textContent),
+                duration: parseInt(document.getElementById('duration').textContent),
+                timestamp: Date.now()
+            };
+            localStorage.setItem('stepmaster_data_' + getTodayKey(), JSON.stringify(data));
+        }
+        
+        function loadHistoryData() {
+            // تحميل الأمس
+            const yest = localStorage.getItem('stepmaster_yesterday');
+            if (yest) {
+                yesterdayData = JSON.parse(yest);
+            } else {
+                const yestKey = getYesterdayKey();
+                const yestData = localStorage.getItem('stepmaster_data_' + yestKey);
+                if (yestData) {
+                    yesterdayData = JSON.parse(yestData);
+                    yesterdayData.date = yestKey;
+                }
+            }
+            
+            // تحميل البارحة
+            const dayB = localStorage.getItem('stepmaster_daybefore');
+            if (dayB) {
+                dayBeforeData = JSON.parse(dayB);
+            } else {
+                const dayBKey = getDayBeforeKey();
+                const dayBData = localStorage.getItem('stepmaster_data_' + dayBKey);
+                if (dayBData) {
+                    dayBeforeData = JSON.parse(dayBData);
+                    dayBeforeData.date = dayBKey;
+                }
+            }
+            
+            updateHistoryDisplay();
+        }
+        
+        function updateHistoryDisplay() {
+            // الأمس
+            document.getElementById('yesterdaySteps').textContent = yesterdayData.steps.toLocaleString('ar-SA');
+            document.getElementById('yesterdayDate').textContent = yesterdayData.date ? formatDate(yesterdayData.date) : '--';
+            document.getElementById('yesterdayDetail').textContent = 
+                `${(yesterdayData.distance || 0).toFixed(1)} كم · ${(yesterdayData.calories || 0).toLocaleString('ar-SA')} سعرة`;
+            
+            // البارحة
+            document.getElementById('dayBeforeSteps').textContent = dayBeforeData.steps.toLocaleString('ar-SA');
+            document.getElementById('dayBeforeDate').textContent = dayBeforeData.date ? formatDate(dayBeforeData.date) : '--';
+            document.getElementById('dayBeforeDetail').textContent = 
+                `${(dayBeforeData.distance || 0).toFixed(1)} كم · ${(dayBeforeData.calories || 0).toLocaleString('ar-SA')} سعرة`;
+            
+            updateCompareBar();
+        }
+        
+        function loadData() {
+            // تحميل إعدادات المستخدم
+            const saved = localStorage.getItem('stepmaster_settings');
+            if (saved) {
+                const settings = JSON.parse(saved);
+                userGoal = settings.goal || 10000;
+                userWeight = settings.weight || 70;
+                userHeight = settings.height || 175;
+                sensitivity = settings.sensitivity || 'medium';
+                autoStart = settings.autoStart !== false;
+                distanceUnit = settings.unit || 'km';
+                
+                // تطبيق الإعدادات
+                document.getElementById('goalSlider').value = userGoal;
+                document.getElementById('goalSliderValue').textContent = userGoal.toLocaleString('ar-SA');
+                document.getElementById('goalDisplay').textContent = userGoal.toLocaleString('ar-SA');
+                document.getElementById('weightInput').value = userWeight;
+                document.getElementById('heightInput').value = userHeight;
+                document.getElementById('sensitivitySelect').value = sensitivity;
+                document.getElementById('unitSelect').value = distanceUnit;
+            }
+            
+            // تحميل بيانات اليوم
+            const todayData = localStorage.getItem('stepmaster_data_' + getTodayKey());
+            if (todayData) {
+                const data = JSON.parse(todayData);
+                steps = data.steps || 0;
+                elapsedTime = (data.duration || 0) * 60000;
+            }
+        }
+        
+        function saveSettings() {
+            const settings = {
+                goal: userGoal,
+                weight: userWeight,
+                height: userHeight,
+                sensitivity: sensitivity,
+                autoStart: autoStart,
+                unit: distanceUnit
+            };
+            localStorage.setItem('stepmaster_settings', JSON.stringify(settings));
+        }
+        
+        // ========================
+        // إعدادات الصفحة
+        // ========================
+        function updateGoal(value) {
+            userGoal = parseInt(value);
+            document.getElementById('goalSliderValue').textContent = userGoal.toLocaleString('ar-SA');
+            document.getElementById('goalDisplay').textContent = userGoal.toLocaleString('ar-SA');
+            updateDisplay();
+            saveSettings();
+        }
+        
+        function toggleSwitch(element, key) {
+            element.classList.toggle('active');
+            const isActive = element.classList.contains('active');
+            
+            if (key === 'autoStart') autoStart = isActive;
+            if (key === 'goalNotify') { /* handle notification */ }
+            
+            saveSettings();
+        }
+        
+        function saveWeight(value) {
+            userWeight = parseFloat(value) || 70;
+            saveSettings();
+            updateDisplay();
+        }
+        
+        function saveHeight(value) {
+            userHeight = parseFloat(value) || 175;
+            saveSettings();
+            updateDisplay();
+        }
+        
+        function saveSensitivity(value) {
+            sensitivity = value;
+            saveSettings();
+        }
+        
+        function saveUnit(value) {
+            distanceUnit = value;
+            saveSettings();
+        }
+        
+        function saveTheme(value) {
+            // يمكن إضافة تبديل الثيمات لاحقاً
+        }
+        
+        function resetData() {
+            if (confirm('هل أنت متأكد من حذف جميع البيانات؟')) {
+                localStorage.clear();
+                steps = 0;
+                elapsedTime = 0;
+                yesterdayData = { steps: 0, distance: 0, calories: 0, duration: 0, date: '' };
+                dayBeforeData = { steps: 0, distance: 0, calories: 0, duration: 0, date: '' };
+                updateDisplay();
+                updateHistoryDisplay();
+                showToast('🗑️ تم حذف جميع البيانات');
+            }
+        }
+        
+        // حفظ البيانات بشكل دوري
+        setInterval(() => {
+            if (isRunning) {
+                saveTodayData();
+            }
+        }, 30000); // كل 30 ثانية
+        
+        // حفظ عند إغلاق الصفحة
+        window.addEventListener('beforeunload', () => {
+            saveTodayData();
+        });
+    </script>
+</body>
+</html>'''
